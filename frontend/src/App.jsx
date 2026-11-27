@@ -1,102 +1,124 @@
+import React, { lazy, Suspense } from 'react';
 import { createHashRouter, RouterProvider } from 'react-router-dom';
-import Login from './components/auth/Login';
-import Signup from './components/auth/Signup';
-import Home from './components/Home';
-import Jobs from './components/Jobs';
-import Browse from './components/Browse';
-import Profile from './components/Profile';
-import JobDescription from './components/JobDescription';
-import Referrals from './components/referrals/Referrals';
-import Community from './components/community/Community';
-import CompaniesDirectory from './components/companies/CompaniesDirectory';
-import CompanyDetails from './components/companies/CompanyDetails';
-import ColdEmailAssistant from './components/ai/ColdEmailAssistant';
-import Dashboard from './components/dashboard/Dashboard';
-import Companies from './components/admin/Companies';
-import CompanyCreate from './components/admin/CompanyCreate';
-import CompanySetup from './components/admin/CompanySetup';
-import AdminJobs from "./components/admin/AdminJobs";
-import PostJob from './components/admin/PostJob';
-import { Applicants } from './components/admin/Applicants';
+import PageLoadingSpinner from './components/shared/PageLoadingSpinner';
+import ScrollToTop from './components/shared/ScrollToTop';
+
+// Lazy loaded page components for fast initial load
+const Home = lazy(() => import('./components/Home'));
+const Login = lazy(() => import('./components/auth/Login'));
+const Signup = lazy(() => import('./components/auth/Signup'));
+const Jobs = lazy(() => import('./components/Jobs'));
+const Browse = lazy(() => import('./components/Browse'));
+const Profile = lazy(() => import('./components/Profile'));
+const JobDescription = lazy(() => import('./components/JobDescription'));
+const Referrals = lazy(() => import('./components/referrals/Referrals'));
+const Community = lazy(() => import('./components/community/Community'));
+const CompaniesDirectory = lazy(() => import('./components/companies/CompaniesDirectory'));
+const CompanyDetails = lazy(() => import('./components/companies/CompanyDetails'));
+const ColdEmailAssistant = lazy(() => import('./components/ai/ColdEmailAssistant'));
+const Dashboard = lazy(() => import('./components/dashboard/Dashboard'));
+
+// Admin & Recruiter routes
+const Companies = lazy(() => import('./components/admin/Companies'));
+const CompanyCreate = lazy(() => import('./components/admin/CompanyCreate'));
+const CompanySetup = lazy(() => import('./components/admin/CompanySetup'));
+const AdminJobs = lazy(() => import('./components/admin/AdminJobs'));
+const PostJob = lazy(() => import('./components/admin/PostJob'));
+const Applicants = lazy(() => import('./components/admin/Applicants').then(m => ({ default: m.Applicants })));
 import ProtectedRoute from './components/admin/ProcetedRoute';
+
+const renderWithSuspense = (Component, isProtected = false) => (
+    <>
+        <ScrollToTop />
+        <Suspense fallback={<PageLoadingSpinner />}>
+            {isProtected ? (
+                <ProtectedRoute>
+                    <Component />
+                </ProtectedRoute>
+            ) : (
+                <Component />
+            )}
+        </Suspense>
+    </>
+);
 
 const appRouter = createHashRouter([
     {
         path: '/',
-        element: <Home />
+        element: renderWithSuspense(Home)
     },
     {
         path: '/login',
-        element: <Login />
+        element: renderWithSuspense(Login)
     },
     {
         path: '/signup',
-        element: <Signup />
+        element: renderWithSuspense(Signup)
     },
     {
         path: "/jobs",
-        element: <Jobs />
+        element: renderWithSuspense(Jobs)
     },
     {
         path: "/description/:id",
-        element: <JobDescription />
+        element: renderWithSuspense(JobDescription)
     },
     {
         path: "/browse",
-        element: <Browse />
+        element: renderWithSuspense(Browse)
     },
     {
         path: "/profile",
-        element: <Profile />
+        element: renderWithSuspense(Profile)
     },
     {
         path: "/referrals",
-        element: <Referrals />
+        element: renderWithSuspense(Referrals)
     },
     {
         path: "/community",
-        element: <Community />
+        element: renderWithSuspense(Community)
     },
     {
         path: "/companies",
-        element: <CompaniesDirectory />
+        element: renderWithSuspense(CompaniesDirectory)
     },
     {
         path: "/companies/:id",
-        element: <CompanyDetails />
+        element: renderWithSuspense(CompanyDetails)
     },
     {
         path: "/cold-email",
-        element: <ColdEmailAssistant />
+        element: renderWithSuspense(ColdEmailAssistant)
     },
     {
         path: "/dashboard",
-        element: <Dashboard />
+        element: renderWithSuspense(Dashboard)
     },
     // Admin / Recruiter routes
     {
         path: "/admin/companies",
-        element: <ProtectedRoute><Companies /></ProtectedRoute>
+        element: renderWithSuspense(Companies, true)
     },
     {
         path: "/admin/companies/create",
-        element: <ProtectedRoute><CompanyCreate /></ProtectedRoute>
+        element: renderWithSuspense(CompanyCreate, true)
     },
     {
         path: "/admin/companies/:id",
-        element: <ProtectedRoute><CompanySetup /></ProtectedRoute>
+        element: renderWithSuspense(CompanySetup, true)
     },
     {
         path: "/admin/jobs",
-        element: <ProtectedRoute><AdminJobs /></ProtectedRoute>
+        element: renderWithSuspense(AdminJobs, true)
     },
     {
         path: "/admin/jobs/create",
-        element: <ProtectedRoute><PostJob /></ProtectedRoute>
+        element: renderWithSuspense(PostJob, true)
     },
     {
         path: "/admin/jobs/:id/application",
-        element: <ProtectedRoute><Applicants /></ProtectedRoute>
+        element: renderWithSuspense(Applicants, true)
     },
     {
         path: "*",

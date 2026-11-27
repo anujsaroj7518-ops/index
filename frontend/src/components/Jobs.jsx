@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
 import Navbar from './shared/Navbar';
 import FilterCard from './FilterCard';
 import Job from './Job';
@@ -36,17 +36,19 @@ const Jobs = () => {
     const scrollContainerRef = useRef(null);
 
     // Extract unique companies from sourceJobs for the company logo filter strip
-    const uniqueCompaniesMap = new Map();
-    sourceJobs.forEach(job => {
-        if (job.company?.name && !uniqueCompaniesMap.has(job.company.name)) {
-            uniqueCompaniesMap.set(job.company.name, {
-                name: job.company.name,
-                logo: job.company.logo,
-                location: job.company.location
-            });
-        }
-    });
-    const uniqueCompanies = Array.from(uniqueCompaniesMap.values());
+    const uniqueCompanies = useMemo(() => {
+        const uniqueCompaniesMap = new Map();
+        sourceJobs.forEach(job => {
+            if (job.company?.name && !uniqueCompaniesMap.has(job.company.name)) {
+                uniqueCompaniesMap.set(job.company.name, {
+                    name: job.company.name,
+                    logo: job.company.logo,
+                    location: job.company.location
+                });
+            }
+        });
+        return Array.from(uniqueCompaniesMap.values());
+    }, [sourceJobs]);
 
     useEffect(() => {
         let filtered = sourceJobs;
@@ -153,6 +155,8 @@ const Jobs = () => {
                                             <img 
                                                 src={comp.logo} 
                                                 alt={comp.name} 
+                                                loading="lazy"
+                                                decoding="async"
                                                 className="h-full w-full object-contain"
                                                 onError={(e) => {
                                                     e.target.style.display = 'none';

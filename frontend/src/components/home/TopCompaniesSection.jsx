@@ -66,7 +66,7 @@ const TopCompaniesSection = () => {
                         <div>
                             <div className="h-12 w-12 rounded-xl bg-purple-50 border border-purple-100 flex items-center justify-center text-[#6A38C2] font-black text-lg mb-4 group-hover:scale-105 transition-transform overflow-hidden">
                                 {company.logo ? (
-                                    <img src={company.logo} alt={company.name} className="h-full w-full object-cover" />
+                                    <img src={company.logo} alt={company.name} loading="lazy" decoding="async" className="h-full w-full object-contain p-1" />
                                 ) : (
                                     <span>{company.name?.slice(0, 2)?.toUpperCase()}</span>
                                 )}

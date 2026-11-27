@@ -98,6 +98,8 @@ const Job = ({ job }) => {
                             <img 
                                 src={job.company.logo} 
                                 alt={job?.company?.name} 
+                                loading="lazy"
+                                decoding="async"
                                 className="h-full w-full object-contain p-1.5"
                                 onError={(e) => {
                                     e.target.style.display = 'none';
@@ -170,4 +172,4 @@ const Job = ({ job }) => {
     );
 };
 
-export default Job;
+export default React.memo(Job);

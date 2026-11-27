@@ -76,7 +76,7 @@ const FeaturedReferralsSection = () => {
                                     <div className="flex items-center gap-3 mb-3">
                                         <div className="h-11 w-11 rounded-full bg-purple-100 text-[#6A38C2] flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden">
                                             {item.employee?.profile?.profilePhoto ? (
-                                                <img src={item.employee.profile.profilePhoto} alt={item.employee.fullname} className="h-full w-full object-cover" />
+                                                <img src={item.employee.profile.profilePhoto} alt={item.employee.fullname} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                                             ) : (
                                                 <span>{item.employee?.fullname?.slice(0, 2)?.toUpperCase() || "EM"}</span>
                                             )}
