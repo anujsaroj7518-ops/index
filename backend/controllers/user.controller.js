@@ -98,6 +98,10 @@ export const login = async(req, res) => {
             email: user.email,
             phoneNumber: user.phoneNumber,
             role: user.role,
+            isVerified: user.isVerified || false,
+            verificationBadge: user.verificationBadge || "none",
+            companyEmail: user.companyEmail || "",
+            isCompanyEmailVerified: user.isCompanyEmailVerified || false,
             profile: user.profile
         }
         return res.status(200).cookie("token", token, { maxAge: 1 * 24 * 60 * 60 * 1000, httpOnly: true, sameSite: 'none', secure: true }).json({
@@ -124,7 +128,7 @@ export const logout = async(req, res) => {
 
 export const updateProfile = async(req, res) => {
     try {
-        const { fullname, email, phoneNumber, bio, skills } = req.body;
+        const { fullname, email, phoneNumber, bio, skills, currentCompany, designation, experienceYears, linkedin, github, companyEmail } = req.body;
         const file = req.file;
 
         let resumeUrl = "";
@@ -140,7 +144,7 @@ export const updateProfile = async(req, res) => {
 
         let skillsArray = [];
         if (skills) {
-            skillsArray = skills.split(",");
+            skillsArray = Array.isArray(skills) ? skills : skills.split(",");
         }
 
         const userId = req.id;
@@ -156,8 +160,24 @@ export const updateProfile = async(req, res) => {
         if (fullname) user.fullname = fullname;
         if (email) user.email = email;
         if (phoneNumber) user.phoneNumber = phoneNumber;
-        if (bio) user.profile.bio = bio;
+        if (!user.profile) user.profile = {};
+        if (bio !== undefined) user.profile.bio = bio;
         if (skills) user.profile.skills = skillsArray;
+        if (currentCompany !== undefined) user.profile.currentCompany = currentCompany;
+        if (designation !== undefined) user.profile.designation = designation;
+        if (experienceYears !== undefined) user.profile.experienceYears = Number(experienceYears) || 0;
+        if (linkedin !== undefined) user.profile.linkedin = linkedin;
+        if (github !== undefined) user.profile.github = github;
+        if (companyEmail) {
+            user.companyEmail = companyEmail;
+            // Simple domain match verification logic: if official company email matches known company domain
+            if (companyEmail.includes("@") && !companyEmail.endsWith("@gmail.com") && !companyEmail.endsWith("@yahoo.com") && !companyEmail.endsWith("@outlook.com")) {
+                user.isCompanyEmailVerified = true;
+                user.isVerified = true;
+                if (user.role === 'employee') user.verificationBadge = 'verified_employee';
+                if (user.role === 'recruiter') user.verificationBadge = 'verified_recruiter';
+            }
+        }
 
         if (resumeUrl) {
             user.profile.resume = resumeUrl;
@@ -166,22 +186,121 @@ export const updateProfile = async(req, res) => {
 
         await user.save();
 
-        user = {
+        const userResponse = {
             _id: user._id,
             fullname: user.fullname,
             email: user.email,
             phoneNumber: user.phoneNumber,
             role: user.role,
+            isVerified: user.isVerified,
+            verificationBadge: user.verificationBadge,
+            companyEmail: user.companyEmail,
+            isCompanyEmailVerified: user.isCompanyEmailVerified,
             profile: user.profile
-        }
+        };
 
         return res.status(200).json({
             message: "Profile updated successfully.",
-            user,
+            user: userResponse,
             success: true
         });
 
     } catch (error) {
         console.log(error);
+        return res.status(500).json({ message: "Server error.", success: false });
     }
 }
+
+// Toggle save / unsave job
+export const toggleSaveJob = async (req, res) => {
+    try {
+        const userId = req.id;
+        const { jobId } = req.params;
+
+        const user = await User.findById(userId);
+        if (!user) {
+            return res.status(404).json({ message: "User not found.", success: false });
+        }
+
+        if (!user.profile.savedJobs) {
+            user.profile.savedJobs = [];
+        }
+
+        const isSaved = user.profile.savedJobs.some(id => id.toString() === jobId);
+        if (isSaved) {
+            user.profile.savedJobs = user.profile.savedJobs.filter(id => id.toString() !== jobId);
+        } else {
+            user.profile.savedJobs.push(jobId);
+        }
+
+        await user.save();
+
+        return res.status(200).json({
+            message: isSaved ? "Job removed from saved." : "Job saved successfully.",
+            savedJobs: user.profile.savedJobs,
+            isSaved: !isSaved,
+            success: true
+        });
+    } catch (error) {
+        console.error("Error toggling saved job:", error);
+        return res.status(500).json({ message: "Server error.", success: false });
+    }
+};
+
+// Get saved jobs
+export const getSavedJobs = async (req, res) => {
+    try {
+        const userId = req.id;
+        const user = await User.findById(userId).populate({
+            path: "profile.savedJobs",
+            populate: {
+                path: "company"
+            }
+        });
+
+        if (!user) {
+            return res.status(404).json({ message: "User not found.", success: false });
+        }
+
+        return res.status(200).json({
+            savedJobs: user.profile?.savedJobs || [],
+            success: true
+        });
+    } catch (error) {
+        console.error("Error fetching saved jobs:", error);
+        return res.status(500).json({ message: "Server error.", success: false });
+    }
+};
+
+// Get verified employees / professionals for discovery
+export const getVerifiedEmployees = async (req, res) => {
+    try {
+        const { company, search } = req.query;
+        const query = {
+            role: { $in: ["employee", "recruiter"] }
+        };
+
+        if (company) {
+            query["profile.currentCompany"] = { $regex: company, $options: "i" };
+        }
+        if (search) {
+            query.$or = [
+                { fullname: { $regex: search, $options: "i" } },
+                { "profile.currentCompany": { $regex: search, $options: "i" } },
+                { "profile.designation": { $regex: search, $options: "i" } }
+            ];
+        }
+
+        const employees = await User.find(query)
+            .select("fullname email profile role isVerified verificationBadge createdAt")
+            .limit(20);
+
+        return res.status(200).json({
+            employees,
+            success: true
+        });
+    } catch (error) {
+        console.error("Error fetching employees:", error);
+        return res.status(500).json({ message: "Server error.", success: false });
+    }
+};

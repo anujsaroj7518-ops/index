@@ -15,6 +15,26 @@ const companySchema = new mongoose.Schema({
     location: {
         type: String
     },
+    industry: {
+        type: String,
+        default: "Technology"
+    },
+    careersPage: {
+        type: String,
+        default: ""
+    },
+    linkedin: {
+        type: String,
+        default: ""
+    },
+    contactEmail: {
+        type: String,
+        default: ""
+    },
+    isVerified: {
+        type: Boolean,
+        default: false
+    },
     logo: {
         type: String // URL to company logo
     },
